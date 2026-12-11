@@ -3,11 +3,48 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Loading…</title>
+  <title>ab-rank-lab</title>
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
-  <main id="app"></main>
+  <header>
+    <div>
+      <h1>ab-rank-lab</h1>
+      <p class="subtitle">Bayesian A/B simulator, CUPED variance reduction &amp; MMR reranking sandbox</p>
+    </div>
+    <div class="controls">
+      <label class="btn" for="csv-input">Load CUPED CSV</label>
+      <input id="csv-input" type="file" accept=".csv" hidden />
+    </div>
+  </header>
+
+  <section id="scorecard" class="scorecard"></section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="panel-title">Bayesian Posterior &amp; CUPED Simulator</div>
+      <div class="panel-body">
+        <div class="inputs">
+          <label>Control Conv / N <input id="c-conv" type="number" value="112" min="0" /> / <input id="c-n" type="number" value="1000" min="1" /></label>
+          <label>Treat Conv / N <input id="t-conv" type="number" value="138" min="0" /> / <input id="t-n" type="number" value="1000" min="1" /></label>
+        </div>
+        <div id="posterior-view"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">MMR Diversity Reranker (NDCG@5 vs. Diversity)</div>
+      <div class="panel-body">
+        <div class="inputs">
+          <label>Relevance ↔ Diversity (λ): <strong id="lambda-val">0.7</strong>
+            <input id="lambda" type="range" min="0" max="1" step="0.1" value="0.7" />
+          </label>
+        </div>
+        <div id="rank-view"></div>
+      </div>
+    </div>
+  </section>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
