@@ -1,4 +1,11 @@
-import { betaGrid, probBBeatsA, cupedAdjust } from "./stats.js";
+import {
+  betaGrid,
+  probBBeatsA,
+  cupedAdjust,
+  requiredSampleSize,
+  obfBoundaries,
+  naiveFpr,
+} from "./stats.js";
 import { mmrRerank, ndcgAtK, intraListDiversity } from "./rerank.js";
 
 const SAMPLE_ITEMS = [
@@ -21,15 +28,22 @@ const els = {
   csvInput: document.getElementById("csv-input"),
   lambda: document.getElementById("lambda"),
   lambdaVal: document.getElementById("lambda-val"),
+  baseRate: document.getElementById("base-rate"),
+  mdePp: document.getElementById("mde-pp"),
+  dailyUsers: document.getElementById("daily-users"),
+  peeks: document.getElementById("peeks"),
+  peeksVal: document.getElementById("peeks-val"),
   scorecard: document.getElementById("scorecard"),
   posteriorView: document.getElementById("posterior-view"),
   rankView: document.getElementById("rank-view"),
+  powerView: document.getElementById("power-view"),
+  peekingView: document.getElementById("peeking-view"),
 };
 
 let cupedData = { y: SAMPLE_Y, xPre: SAMPLE_X };
 
 function renderPosteriorSvg(gA, gB) {
-  const w = 380, h = 190, pad = 24;
+  const w = 380, h = 185, pad = 24;
   const maxY = Math.max(...gA.map((p) => p.y), ...gB.map((p) => p.y), 1);
   const allX = [...gA, ...gB].filter((p) => p.y > maxY * 0.01).map((p) => p.x);
   const minX = Math.max(0, Math.min(...allX) - 0.01);
@@ -57,6 +71,31 @@ function renderPosteriorSvg(gA, gB) {
   `;
 }
 
+function renderPeekingSvg(peeks) {
+  const pts = obfBoundaries(peeks);
+  const w = 380, h = 185, pad = 26;
+  const maxZ = Math.min(7, Math.max(...pts.map((p) => p.z), 3.0));
+  const toX = (t) => pad + t * (w - 2 * pad);
+  const toY = (z) => h - pad - (Math.min(z, maxZ) / maxZ) * (h - 2 * pad);
+
+  const obfPath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.t).toFixed(1)},${toY(p.z).toFixed(1)}`).join(" ");
+  const yNaive = toY(1.96).toFixed(1);
+  const fpr = (naiveFpr(peeks) * 100).toFixed(1);
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" aria-label="O'Brien-Fleming sequential boundary">
+      <line x1="${pad}" y1="${yNaive}" x2="${w - pad}" y2="${yNaive}" stroke="#FF6633" stroke-width="1.8" stroke-dasharray="5 4" />
+      <path d="${obfPath}" fill="none" stroke="#7FFFD4" stroke-width="2.4" />
+      <text x="${pad}" y="15" fill="#C4C7C5" font-size="10">|z| boundary</text>
+      <text x="${w - pad - 76}" y="${h - 8}" fill="#C4C7C5" font-size="10">Info fraction (t)</text>
+    </svg>
+    <div class="legend">
+      <span style="color:#7FFFD4">━ OBF Boundary (α=5%)</span>
+      <span style="color:#FF6633">┈ Naive |z|=1.96 (~${fpr}% FPR)</span>
+    </div>
+  `;
+}
+
 function render() {
   const cConv = Math.max(0, Number(els.cConv.value));
   const cN = Math.max(1, Number(els.cN.value));
@@ -75,10 +114,22 @@ function render() {
   const ndcg = ndcgAtK(ranked, SAMPLE_ITEMS, 5);
   const div = intraListDiversity(ranked);
 
+  const baseRate = Number(els.baseRate.value) / 100;
+  const mde = Number(els.mdePp.value) / 100;
+  const daily = Math.max(1, Number(els.dailyUsers.value));
+  const { baseN, cupedN } = requiredSampleSize(baseRate, mde, reductionPct / 100);
+  const baseDays = Math.ceil((baseN * 2) / daily);
+  const cupedDays = Math.ceil((cupedN * 2) / daily);
+  const savedDays = Math.max(0, baseDays - cupedDays);
+
+  const peeks = Number(els.peeks.value);
+  els.peeksVal.textContent = String(peeks);
+
   els.scorecard.innerHTML = `
     <span>P(Treat &gt; Ctrl): <strong>${(pBeat * 100).toFixed(1)}%</strong></span>
     <span>Rel Lift: <strong>${lift >= 0 ? "+" : ""}${lift.toFixed(1)}%</strong></span>
     <span>CUPED Var Reduction: <strong>${reductionPct.toFixed(1)}%</strong></span>
+    <span>Days Saved: <strong>${savedDays}d</strong></span>
     <span>NDCG@5: <strong>${ndcg.toFixed(3)}</strong></span>
     <span>Diversity: <strong>${div.toFixed(3)}</strong></span>
   `;
@@ -90,9 +141,22 @@ function render() {
       <span class="mono">rel ${item.rel.toFixed(2)}</span>
     </div>
   `).join("");
+
+  els.powerView.innerHTML = `
+    <div class="power-card"><span>Standard N / arm</span><strong>${baseN.toLocaleString()}</strong></div>
+    <div class="power-card"><span>Standard Runtime</span><strong>${baseDays} days</strong></div>
+    <div class="power-card accent"><span>CUPED N / arm</span><strong>${cupedN.toLocaleString()}</strong></div>
+    <div class="power-card accent"><span>CUPED Runtime</span><strong>${cupedDays} days (-${savedDays}d)</strong></div>
+  `;
+
+  els.peekingView.innerHTML = renderPeekingSvg(peeks);
 }
 
-[els.cConv, els.cN, els.tConv, els.tN, els.lambda].forEach((el) => el.addEventListener("input", render));
+[
+  els.cConv, els.cN, els.tConv, els.tN, els.lambda,
+  els.baseRate, els.mdePp, els.dailyUsers, els.peeks,
+].forEach((el) => el.addEventListener("input", render));
+
 els.csvInput.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;

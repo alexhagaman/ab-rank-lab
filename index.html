@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>ab-rank-lab</title>
   <link rel="stylesheet" href="./src/style.css" />
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 </head>
 <body>
   <header>
     <div>
       <h1>ab-rank-lab</h1>
-      <p class="subtitle">Bayesian A/B simulator, CUPED variance reduction &amp; MMR reranking sandbox</p>
+      <p class="subtitle">Bayesian A/B simulator, CUPED power planner, sequential peeking &amp; MMR reranker</p>
     </div>
     <div class="controls">
       <label class="btn" for="csv-input">Load CUPED CSV</label>
@@ -42,6 +42,30 @@
           </label>
         </div>
         <div id="rank-view"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Sample-Size &amp; MDE Planner (80% Power · α = 0.05)</div>
+      <div class="panel-body">
+        <div class="inputs">
+          <label>Baseline % <input id="base-rate" type="number" value="10" min="0.5" max="95" step="0.5" /></label>
+          <label>MDE (pp) <input id="mde-pp" type="number" value="2" min="0.2" max="30" step="0.2" /></label>
+          <label>Daily Users <input id="daily-users" type="number" value="1000" min="50" step="100" /></label>
+        </div>
+        <div id="power-view" class="power-grid"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Sequential Peeking Boundary (O'Brien-Fleming)</div>
+      <div class="panel-body">
+        <div class="inputs">
+          <label>Peeks: <strong id="peeks-val">10</strong>
+            <input id="peeks" type="range" min="2" max="20" step="1" value="10" />
+          </label>
+        </div>
+        <div id="peeking-view"></div>
       </div>
     </div>
   </section>

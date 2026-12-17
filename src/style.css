@@ -44,3 +44,34 @@ svg { width: 100%; height: auto; display: block; background: var(--bg); border: 
 }
 .rank-item + .rank-item { margin-top: 0.45rem; }
 .mono { font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
+
+.power-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+.power-card {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.power-card span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.power-card strong {
+  display: block;
+  font-size: 1.15rem;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+
+.power-card.accent {
+  border-left: 4px solid var(--mint);
+}
